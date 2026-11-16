@@ -27,7 +27,7 @@ docker run -d \
   -p 127.0.0.1:8123:8123 \
   -v clickhouse-data:/var/lib/clickhouse \
   -v "$RO_USER_XML":/etc/clickhouse-server/users.d/spanhound_ro.xml:ro \
-  clickhouse/clickhouse-server:latest >/dev/null
+  clickhouse/clickhouse-server:26.10.3.7 >/dev/null
 
 for _ in $(seq 1 30); do
   if docker exec clickhouse clickhouse-client --password sentinel_dev -q "SELECT 1" >/dev/null 2>&1; then

@@ -143,7 +143,7 @@ The full list is in [DECISIONS.md](DECISIONS.md).
 
 There are two paths. The **offline path** (tests, one saved incident, offline eval) needs only ClickHouse, started with `infra/start_clickhouse.sh`. The **live path** (live data and the live eval) also needs the OpenTelemetry demo. Steps 1–4 are the offline path and never start the demo.
 
-**Prerequisites:** Docker, [uv](https://docs.astral.sh/uv/), Python 3.12+ and a [Together](https://www.together.ai/) API key. The live path also needs a checkout of the OpenTelemetry demo at `~/opentelemetry-demo`.
+**Prerequisites:** Docker, [uv](https://docs.astral.sh/uv/), Python 3.12+ and a [Together](https://www.together.ai/) API key. The live path also needs a checkout of the OpenTelemetry demo, by default at `~/opentelemetry-demo` (see step 6 for another location).
 
 ```bash
 echo "TOGETHER_API_KEY=..." > .env
@@ -157,6 +157,14 @@ uv sync
 ```bash
 infra/start_clickhouse.sh
 ```
+
+It runs `clickhouse/clickhouse-server:26.10.3.7` (about 1.3 GB to download, under 1 GB of RAM with the fixtures), listening on `127.0.0.1:8123`. The Docker names are fixed, so every checkout on a machine shares them:
+
+- **Container `clickhouse`:** the script removes any existing container with that name and starts a new one. Its read-only-user config is mounted from the checkout you run the script in. To keep using your main checkout's config, run the script from there.
+- **Volume `clickhouse-data`:** holds all the data and survives the script. A second checkout sees the same `otel` and `otel_test` databases. The tests and `load_fixture.py` only drop, recreate and truncate tables in `otel_test`.
+- **Network `opentelemetry-demo`:** shared with the demo.
+
+The demo's `otel` tables have a 3-day TTL, so when ClickHouse starts it deletes spans and logs older than 3 days. The saved incidents in `fixtures/` are the durable copy.
 
 **2. Run the tests.** The database tests load the fixtures into `otel_test` and are skipped if ClickHouse isn't reachable.
 
@@ -181,6 +189,8 @@ The expected answer is `payment`. The agent connects as `spanhound_ro`, which ca
 uv run python eval/run_eval.py --runs 3
 ```
 
+"Offline" means the data, not the model: every run is a full investigation, with paid calls to the model. With `--runs 3` that is 27 investigations. The committed run ([eval_20261110T210725Z.csv](results/eval_20261110T210725Z.csv)) made about 83 model requests: 45 tool calls, 27 final answers and 11 provider retries. It used 74,442 prompt and 54,929 completion tokens, which is about $0.04 in total ($0.0016 per run) at $0.15 / $0.60 per million tokens, Together's list price for gpt-oss-120b on 2026-11-15. Check the current price. `--only paymentFailure --runs 1` runs a single investigation. Step 3 is one investigation too.
+
 ### Live path
 
 **5. Start the demo with the ClickHouse exporter.** Copy the two extras files into the demo. ClickHouse from step 1 can keep running; the demo joins the same network.
@@ -192,6 +202,8 @@ cd ~/opentelemetry-demo && make start-minimal
 ```
 
 **6. Run the live eval.** It edits the demo's flag file and takes about 3 hours; `--dry-run` prints the schedule only.
+
+The flag file defaults to `~/opentelemetry-demo/src/flagd/demo.flagd.json`. If your demo checkout is elsewhere, pass `--flags-file <demo>/src/flagd/demo.flagd.json` to every `live_eval.py` command below, including `--check-checkout-flag`. Also use your path in place of `~/opentelemetry-demo` in step 5. The load generator and shop URLs (`--loadgen`, `--shop`) default to the demo's `localhost:8080`.
 
 ```bash
 uv run python eval/live_eval.py --check-checkout-flag      # checks that flag injection works

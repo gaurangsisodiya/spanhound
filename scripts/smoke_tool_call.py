@@ -1,16 +1,20 @@
 """Smoke test: can the model call error_origins and answer from its result?
 
 Run: uv run python scripts/smoke_tool_call.py
-Needs TOGETHER_API_KEY in .env and ClickHouse with the incident data.
+Needs TOGETHER_API_KEY in .env and ClickHouse with the incident data. Makes paid model calls
+(up to 4 requests); --help makes none.
 """
 
+import argparse
 import json
 import os
 import sys
 
 import openai
+from clickhouse_connect.driver.exceptions import ClickHouseError
 from dotenv import load_dotenv
 
+from spanhound.db import get_client
 from spanhound.tools import error_origins
 
 MAX_TOOL_ROUNDS = 3
@@ -47,11 +51,37 @@ def run_tool(name: str, raw_args: str) -> str:
     try:
         args = json.loads(raw_args)
         return error_origins(start=args["start"], end=args["end"])
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError, ClickHouseError) as exc:
         return f"Error: {type(exc).__name__}: {exc}"
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(
+        prog="smoke_tool_call.py",
+        description="Smoke test: ask the model to call error_origins on the paymentFailure "
+                    "window (2026-11-10 15:52-15:54 UTC) and answer from the result. Makes paid "
+                    "model calls (up to 4 requests). Needs TOGETHER_API_KEY in .env and the "
+                    "incident data in ClickHouse (for example, load_fixture.py paymentFailure "
+                    "and SPANHOUND_CH_DATABASE=otel_test).")
+    return p.parse_args(argv)
+
+
+def check_database() -> str | None:
+    """None if ClickHouse answers, else a one-line reason. Runs before any model call."""
+    try:
+        get_client().command("SELECT 1")
+    except (ClickHouseError, OSError) as exc:
+        return f"{type(exc).__name__}: {exc}"
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parse_args(argv)
+    problem = check_database()
+    if problem:
+        print("error: can't reach ClickHouse (start it with infra/start_clickhouse.sh; "
+              f"settings are the SPANHOUND_CH_* variables): {problem}", file=sys.stderr)
+        return 2
     load_dotenv()
     client = openai.OpenAI(
         base_url="https://api.together.xyz/v1",
