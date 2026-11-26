@@ -9,6 +9,14 @@ An AI agent that follows OpenTelemetry traces to the service that broke.
 
 Both evaluations use gpt-oss-120b on Together at temperature 0. They test the agent on the [OpenTelemetry demo shop](https://github.com/open-telemetry/opentelemetry-demo) (about 15 microservices) with its built-in failure flags.
 
+> **Model retirement.** All committed results were produced with `openai/gpt-oss-120b`, before Together retires it from serverless on 2026-12-09. After that date, live commands (anything that calls the model) need another model, set with `SPANHOUND_MODEL`:
+>
+> ```bash
+> SPANHOUND_MODEL=zai-org/GLM-5.3-Flash uv run python eval/run_eval.py --only paymentFailure --runs 1
+> ```
+>
+> `zai-org/GLM-5.3-Flash` ($0.15 / $0.50 per million input / output tokens; set `SPANHOUND_PRICE_IN=0.15 SPANHOUND_PRICE_OUT=0.50` for cost reports) has been tested only for plain chat, not for tool calling or this repo's agent and evals. It is a reasoning model, so most of its output tokens are reasoning. No request in this repo sets `max_tokens`, so no cap here cuts the answer short (Together's own default output limit still applies). The agent's per-run budget is `max_total_tokens=60000` in `investigate()`, against about 4,800 tokens per run with gpt-oss-120b. Reasoning tokens count toward that budget, so a run that hits it shows `stopped_by` = `token_budget` in the results CSV.
+
 ![spanhound investigating a payment outage](docs/demo.gif)
 
 One investigation on a saved incident: checkout fails because its call to payment gets no answer. There is no payment span, and the agent still blames payment. (The model's wait of about 30 s is cut from the recording.)
