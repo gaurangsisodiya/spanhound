@@ -1,7 +1,7 @@
 [project]
 name = "spanhound"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI agent that finds which service caused an outage by querying OpenTelemetry traces in ClickHouse"
 readme = "README.md"
 authors = [
     { name = "Gaurang Sisodiya", email = "gaurangsisodiya@gmail.com" }
