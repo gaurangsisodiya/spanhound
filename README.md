@@ -2,7 +2,7 @@
 
 **An AI agent that finds which service caused an outage.** Give it an alert and a time window. It queries OpenTelemetry traces in ClickHouse, names the service that broke, and backs the answer with quotes checked against real query output.
 
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue) ![OpenTelemetry](https://img.shields.io/badge/traces-OpenTelemetry-7b5ea7) ![ClickHouse](https://img.shields.io/badge/storage-ClickHouse-ffcc01) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+**Stack:** Python, OpenTelemetry, ClickHouse, SQL, LLM tool calling, pytest
 
 ![spanhound investigating a payment outage in the terminal](docs/demo.gif)
 
