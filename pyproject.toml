@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "AI agent that finds which service caused an outage by querying OpenTelemetry traces in ClickHouse"
 readme = "README.md"
 authors = [
-    { name = "Gaurang Sisodiya", email = "gaurangsisodiya@gmail.com" }
+    { name = "Gaurang Sisodiya", email = "gaurangsisodiya1235@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
