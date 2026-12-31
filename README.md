@@ -4,6 +4,8 @@
 
 **Stack:** Python, OpenTelemetry, ClickHouse, SQL, LLM tool calling, pytest
 
+**Also an agent skill:** [spanhound on Agensi](https://www.agensi.io/skills/spanhound-find-which-service-broke-from-otel-traces) is a free version for Claude Code and other coding agents. It needs no model API key, because your own agent does the reasoning. The results below come from the original agent in this repo.
+
 ![spanhound investigating a payment outage in the terminal](docs/demo.gif)
 
 *Checkout fails because its call to payment gets no answer. Payment left no trace of the failure, and the agent still names payment. The model's wait of about 30 s is cut from the recording.*
